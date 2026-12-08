@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр для гитары</title>
+<style>
+  :root{
+    --bg:#12121f; --panel:#1c1c30; --panel2:#232342; --line:#2e2e55;
+    --txt:#e8e8f5; --dim:#8a8ab5; --acc:#ffd54f; --acc2:#ffe382;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg); color:var(--txt); font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+       min-height:100vh; padding-bottom:40px;}
+  .wrap{max-width:640px; margin:0 auto; padding:16px;}
+  header{text-align:center; padding:14px 0 6px;}
+  h1{font-size:30px; font-weight:800; color:var(--acc); letter-spacing:.3px;}
+  h1 .gtr{font-size:28px; margin-right:6px;}
+  .sub{color:var(--dim); font-size:14px; margin-top:4px;}
+  .tabs{display:flex; gap:8px; margin:16px 0 8px; flex-wrap:wrap; justify-content:center;}
+  .tab{flex:1 1 auto; min-width:86px; padding:12px 10px; border-radius:14px; border:1.5px solid var(--line);
+       background:var(--panel); color:var(--txt); font-size:16px; font-weight:600; cursor:pointer; text-align:center;}
+  .tab.on{background:var(--acc); color:#1a1a2e; border-color:var(--acc);}
+  .page{display:none; animation:fade .18s ease;}
+  .page.on{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+  .pills{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; justify-content:center;}
+  .pill{padding:8px 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--panel);
+        color:var(--txt); font-size:13.5px; font-weight:600; cursor:pointer;}
+  .pill.on{background:var(--acc); color:#1a1a2e; border-color:var(--acc);}
+  .chordgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(74px,1fr)); gap:8px; margin-top:12px;}
+  .chbtn{padding:14px 6px; border-radius:14px; border:1.5px solid var(--line); background:var(--panel);
+         color:var(--txt); font-size:17px; font-weight:700; cursor:pointer;}
+  .chbtn.sel{background:var(--panel2); border-color:var(--acc); color:var(--acc);}
+  .detail{margin-top:14px; background:var(--panel); border:1.5px solid var(--line); border-radius:18px;
+          padding:16px; text-align:center;}
+  .detail h2{font-size:26px; color:var(--acc);}
+  .hint{color:var(--dim); font-size:14px; margin-top:8px; line-height:1.45;}
+  .legend{display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-top:16px;}
+  .lg{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px;
+      background:var(--panel); border:1px solid var(--line); font-size:12.5px; color:var(--dim);}
+  .lg i{width:9px; height:9px; border-radius:50%; display:inline-block;}
+  .bigbtn{display:block; width:100%; margin-top:14px; padding:14px; border-radius:14px; border:none;
+          background:var(--acc); color:#1a1a2e; font-size:17px; font-weight:700; cursor:pointer;}
+  .ghost{display:block; width:100%; margin-top:10px; padding:13px; border-radius:14px; border:1.5px solid var(--line);
+         background:var(--panel); color:var(--txt); font-size:15.5px; font-weight:600; cursor:pointer;}
+  .cardrow{display:flex; gap:10px; justify-content:center; margin-top:10px;}
+  .tcard{flex:1 1 0; max-width:220px; background:var(--panel); border:1.5px solid var(--line); border-radius:18px;
+         padding:12px; text-align:center; cursor:pointer;}
+  .tcard b{font-size:24px; color:var(--acc);}
+  .tcard .tnote{font-size:11.5px; color:var(--dim); margin-top:4px;}
+  .setup{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px;}
+  .tapzone{margin-top:16px; padding:34px 10px; border-radius:20px; border:2px dashed var(--line);
+           background:var(--panel); text-align:center; font-size:19px; font-weight:700; cursor:pointer; user-select:none;}
+  .tapzone:active{background:var(--panel2);}
+  .tstat{display:flex; justify-content:space-between; margin-top:12px; font-size:16px; color:var(--dim);}
+  .tstat b{color:var(--txt); font-size:20px;}
+  .res{margin-top:16px; background:var(--panel); border:1.5px solid var(--acc); border-radius:18px; padding:18px; text-align:center;}
+  .res .num{font-size:44px; font-weight:800; color:var(--acc);}
+  select{background:var(--panel2); color:var(--txt); border:1.5px solid var(--line); border-radius:10px; padding:10px; font-size:14px;}
+  .tunbox{text-align:center; margin-top:14px;}
+  .needle{height:14px; border-radius:8px; background:var(--panel2); position:relative; margin:18px 0 6px;}
+  .needle .mark{position:absolute; left:50%; top:-4px; width:2px; height:22px; background:var(--dim);}
+  .needle .dot{position:absolute; top:2px; width:10px; height:10px; border-radius:50%; background:var(--acc); transform:translateX(-50%); transition:left .08s;}
+  .freq{font-size:26px; font-weight:800;}
+  .ok{color:#81c784;} .warn{color:var(--acc);} .bad{color:#ef9a9a;}
+  .strings{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-top:16px;}
+  .strbtn{padding:14px 4px; border-radius:12px; border:1.5px solid var(--line); background:var(--panel);
+          color:var(--txt); font-size:16px; font-weight:700; cursor:pointer;}
+  .strbtn small{display:block; font-size:11px; color:var(--dim); font-weight:500;}
+  .bpmrow{display:flex; align-items:center; gap:12px; margin-top:14px;}
+  input[type=range]{flex:1; accent-color:var(--acc);}
+  .beats{display:flex; gap:8px; justify-content:center; margin-top:22px;}
+  .beat{width:16px; height:16px; border-radius:50%; background:var(--panel2); border:1px solid var(--line);}
+  .beat.lit{background:var(--acc); box-shadow:0 0 12px var(--acc);}
+  footer{text-align:center; color:var(--dim); font-size:13px; margin-top:34px;}
+  .mictip{color:var(--dim); font-size:13px; margin-top:14px; line-height:1.5;}
+  .detail svg,.tcard svg{max-width:100%;height:auto;}
+
+  /* большая схема аккорда: базовый размер */
+  #d-svg svg{width:340px;}
+  /* широкие экраны: приложение разворачивается, всё крупнее */
+  @media (min-width:760px){
+    .wrap{max-width:1100px; padding:24px;}
+    h1{font-size:44px;}
+    .sub{font-size:17px;}
+    .tab{font-size:19px; padding:14px 18px;}
+    .pill{font-size:16px; padding:10px 18px;}
+    .chordgrid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:12px;}
+    .chbtn{font-size:22px; padding:20px 8px;}
+    .detail h2{font-size:34px;}
+    .hint{font-size:16.5px;}
+    #d-svg svg{width:420px;}
+    .tcard{max-width:300px;}
+    .bigbtn,.ghost{font-size:19px; padding:17px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="gtr">🎸</span>Тренажёр для гитары</h1>
+    <div class="sub">Аккорды · Тренажёр · Тюнер · Метроном</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab on" data-p="chords">Аккорды</button>
+    <button class="tab" data-p="trainer">Тренажёр</button>
+    <button class="tab" data-p="tuner">Тюнер</button>
+    <button class="tab" data-p="metro">Метроном</button>
+  </div>
+
+  <section class="page on" id="p-chords">
+    <div class="pills" id="cats"></div>
+    <div class="chordgrid" id="grid"></div>
+    <div class="detail" id="detail" style="display:none">
+      <h2 id="d-name"></h2>
+      <div id="d-svg"></div>
+      <div class="hint" id="d-hint"></div>
+      <button class="bigbtn" id="d-play">▶ Послушать аккорд</button>
+    </div>
+    <div class="legend">
+      <span class="lg"><i style="background:#ffd54f"></i>основная нота</span>
+      <span class="lg"><i style="background:#64b5f6"></i>терция</span>
+      <span class="lg"><i style="background:#81c784"></i>квинта</span>
+      <span class="lg"><i style="background:#ba68c8"></i>септима</span>
+      <span class="lg"><i style="background:#f06292"></i>нона</span>
+      <span class="lg"><i style="background:#ffb74d"></i>кварта/секста</span>
+    </div>
+  </section>
+
+  <section class="page" id="p-trainer">
+    <div class="setup">
+      <select id="t-count"><option value="2">2 аккорда</option><option value="1">1 аккорд</option></select>
+      <select id="t-dur"><option value="30">30 секунд</option><option value="60">60 секунд</option><option value="120">2 минуты</option></select>
+      <select id="t-dif"><option value="start">Для старта</option><option value="pretty">Красивые</option><option value="hard">Сложные</option><option value="all">Всё подряд</option></select>
+    </div>
+    <div class="cardrow" id="t-cards"></div>
+    <div class="hint" style="text-align:center">Нажми на карточку — услышишь, как звучит аккорд. Сыграй его на гитаре и сравни: если звучит чисто — жми смену.</div>
+    <button class="bigbtn" id="t-start">Старт</button>
+    <div id="t-run" style="display:none">
+      <div class="tstat"><span>Осталось: <b id="t-time">30</b> с</span><span>Переключений: <b id="t-sw">0</b></span></div>
+      <div class="tapzone" id="t-tap">СМЕНА АККОРДА 👆</div>
+    </div>
+    <div class="res" id="t-res" style="display:none">
+      <div class="num" id="t-num">0</div>
+      <div style="color:var(--dim); margin-top:4px">переключений за <span id="t-resdur">30</span> секунд</div>
+      <div id="t-verdict" style="margin-top:8px; font-size:15px"></div>
+      <button class="bigbtn" id="t-again">Ещё раз</button>
+      <button class="ghost" id="t-new">Новая пара аккордов</button>
+    </div>
+  </section>
+
+  <section class="page" id="p-tuner">
+    <div class="tunbox">
+      <div class="freq" id="u-freq">—</div>
+      <div style="color:var(--dim); margin-top:4px" id="u-str">Включи микрофон и сыграй открытую струну</div>
+      <div class="needle"><div class="mark"></div><div class="dot" id="u-dot" style="left:50%"></div></div>
+      <div id="u-status" style="font-size:15px; min-height:22px"></div>
+      <button class="bigbtn" id="u-mic">🎙 Включить микрофон</button>
+      <div class="mictip">Если микрофон недоступен — настрой по слуху: нажми на струну ниже, послушай эталон и подкручивай колок, пока звуки не совпадут.</div>
+      <div class="strings" id="u-strings"></div>
+    </div>
+  </section>
+
+  <section class="page" id="p-metro">
+    <div class="bpmrow"><span style="font-size:15px;color:var(--dim)">Темп</span>
+      <input type="range" id="m-bpm" min="40" max="220" value="90">
+      <b id="m-bpmv" style="font-size:20px;color:var(--acc)">90</b>
+    </div>
+    <button class="bigbtn" id="m-go">▶ Пуск</button>
+    <div class="beats" id="m-beats"></div>
+    <div style="text-align:center;color:var(--dim);margin-top:14px;font-size:14px" id="m-note">4 доли · первая — акцентированная</div>
+  </section>
+
+  <footer>Тренажёр для гитары · сделано с любовью</footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- данные аккордов ---------- */
+var STRINGS6=[82.41,110.00,146.83,196.00,246.94,329.63];
+var NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+var CHORDS=[
+ {n:'Am',c:'start',f:[-1,0,2,2,1,0],g:[0,0,2,3,1,0],r:9,q:'m',hint:'Ля минор — грустный, первый минор каждого гитариста.'},
+ {n:'A',c:'start',f:[-1,0,2,2,2,0],g:[0,0,1,2,3,0],r:9,q:'M',hint:'Ля мажор — солнечный, как Am, но с более ярким характером.'},
+ {n:'A7',c:'start',f:[-1,0,2,0,2,0],g:[0,0,1,0,2,0],r:9,q:'7',hint:'Ля-септ — с блюзовым привкусом, тянет обратно в Am.'},
+ {n:'Em',c:'start',f:[0,2,2,0,0,0],g:[0,1,2,0,0,0],r:4,q:'m',hint:'Ми минор — самый простой: всего два пальца.'},
+ {n:'E',c:'start',f:[0,2,2,1,0,0],g:[0,2,3,1,0,0],r:4,q:'M',hint:'Ми мажор — звонкий, рок-н-ролльный.'},
+ {n:'E7',c:'start',f:[0,2,0,1,0,0],g:[0,2,0,1,0,0],r:4,q:'7',hint:'Ми-септ — с хитринкой, чистый блюз.'},
+ {n:'C',c:'start',f:[-1,3,2,0,1,0],g:[0,3,2,0,1,0],r:0,q:'M',hint:'До мажор — как утренний кофе: бодрит и всем знаком.'},
+ {n:'C7',c:'start',f:[-1,3,2,3,1,0],g:[0,3,2,4,1,0],r:0,q:'7',hint:'До-септ — заводной, любит переходить в F.'},
+ {n:'D',c:'start',f:[-1,-1,0,2,3,2],g:[0,0,0,1,3,2],r:2,q:'M',hint:'Ре мажор — светлый, любимец куплетов.'},
+ {n:'Dm',c:'start',f:[-1,-1,0,2,3,1],g:[0,0,0,2,3,1],r:2,q:'m',hint:'Ре минор — меланхоличный и очень красивый.'},
+ {n:'D7',c:'start',f:[-1,-1,0,2,1,2],g:[0,0,0,2,1,3],r:2,q:'7',hint:'Ре-септ — задорный, вечно куда-то спешит.'},
+ {n:'G',c:'start',f:[3,2,0,0,0,3],g:[2,1,0,0,0,3],r:7,q:'M',hint:'Соль мажор — стройный, есть в любом репертуаре.'},
+ {n:'G7',c:'start',f:[3,2,0,0,0,1],g:[3,2,0,0,0,1],r:7,q:'7',hint:'Соль-септ — блюзовая классика.'},
+ {n:'H7',c:'start',f:[-1,2,1,2,0,2],g:[0,2,1,3,0,4],r:11,q:'7',hint:'Си-септ — тот самый аккорд из дворовых песен.'},
+ {n:'Cmaj7',c:'pretty',f:[-1,3,2,0,0,0],g:[0,3,2,0,0,0],r:0,q:'M7',hint:'До-мажорсепт — мягкий и воздушный, как рассвет.'},
+ {n:'Fmaj7',c:'pretty',f:[-1,-1,3,2,1,0],g:[0,0,3,2,1,0],r:5,q:'M7',hint:'Фа-мажорсепт — без баррэ, но звучит дорого.'},
+ {n:'Dm7',c:'pretty',f:[-1,-1,0,2,1,1],g:[0,0,0,2,1,1],r:2,q:'m7',hint:'Ре-минорсепт — тихая осень в одном аккорде.'},
+ {n:'Em7',c:'pretty',f:[0,2,2,0,3,0],g:[0,1,2,0,3,0],r:4,q:'m7',hint:'Ми-минорсепт — Em с лёгкой дымкой.'},
+ {n:'Em9',c:'pretty',f:[0,2,2,0,3,2],g:[0,1,2,0,3,4],r:4,q:'m9',hint:'Ми-минор с ноной — джазовый шёлк, послушай.'},
+ {n:'G6',c:'pretty',f:[3,2,0,0,0,0],g:[2,1,0,0,0,0],r:7,q:'6',hint:'Соль с секстой — тёплый, почти закатный.'},
+ {n:'Gmaj7',c:'pretty',f:[3,2,0,0,0,2],g:[2,1,0,0,0,3],r:7,q:'M7',hint:'Соль-мажорсепт — парящий, сонный.'},
+ {n:'A6',c:'pretty',f:[-1,0,2,2,2,2],g:[0,0,1,1,1,1],b:{f:2,a:4,z:1},r:9,q:'6',hint:'Ля с секстой — поп-баллада из 60-х.'},
+ {n:'Asus2',c:'pretty',f:[-1,0,2,2,0,0],g:[0,0,1,2,0,0],r:9,q:'s2',hint:'Ля-сус2 — подвешенный в воздухе, без терции.'},
+ {n:'Asus4',c:'pretty',f:[-1,0,2,2,3,0],g:[0,0,1,2,3,0],r:9,q:'s4',hint:'Ля-сус4 — ожидание, которое просит разрешения.'},
+ {n:'Bm7',c:'pretty',f:[-1,2,0,2,0,2],g:[0,1,0,3,0,4],r:11,q:'m7',hint:'Си-минорсепт — без баррэ! Проверь сам.'},
+ {n:'Dsus4',c:'pretty',f:[-1,-1,0,2,3,3],g:[0,0,0,1,3,4],r:2,q:'s4',hint:'Ре-сус4 — из гимнов стадионов.'},
+ {n:'Cadd9',c:'pretty',f:[-1,3,2,0,3,3],g:[0,2,1,0,3,4],r:0,q:'add9',hint:'До с ноной — та самая красивая замена C из песен о любви.'},
+ {n:'C/G',c:'slash',f:[3,3,2,0,1,0],g:[3,3,2,0,1,0],r:0,q:'M',hint:'До мажор с басом соль — бас шагает вниз.'},
+ {n:'G/B',c:'slash',f:[-1,2,0,0,0,3],g:[0,1,0,0,0,3],r:7,q:'M',hint:'Соль мажор с басом си — бас спускается к си.'},
+ {n:'D/F#',c:'slash',f:[2,-1,0,2,3,2],g:[1,0,0,2,3,1],r:2,q:'M',hint:'Ре мажор с басом фа-диез — восходящий бас.'},
+ {n:'Em/G',c:'slash',f:[3,2,2,0,0,0],g:[3,1,2,0,0,0],r:4,q:'m',hint:'Ми минор с басом соль — мягкое перетекание из Em в G.'},
+ {n:'F',c:'barre',f:[1,3,3,2,1,1],g:[1,3,4,2,1,1],b:{f:1,a:6,z:1},r:5,q:'M',hint:'Фа мажор — первый баррэ, главный босс первого уровня.'},
+ {n:'Hm',c:'barre',f:[-1,2,4,4,3,2],g:[0,1,3,4,2,1],b:{f:2,a:5,z:1},r:11,q:'m',hint:'Си минор — баррэ на 2 ладу, второй босс.'},
+ {n:'F#m',c:'barre',f:[2,4,4,2,2,2],g:[1,3,4,1,1,1],b:{f:2,a:6,z:1},r:6,q:'m',hint:'Фа-диез минор — то же баррэ, сдвинутое на два лада.'},
+ {n:'F#m7',c:'barre',f:[2,4,2,2,2,2],g:[1,3,1,1,1,1],b:{f:2,a:6,z:1},r:6,q:'m7',hint:'Фа-диез минорсепт — баррэ с бонусом сверху.'},
+ {n:'C6',c:'pretty',f:[-1,3,2,2,1,3],g:[0,4,2,3,1,3],r:0,q:'6',hint:'До с секстой — ретро-улыбка, так заканчивают баллады.'},
+ {n:'Amaj7',c:'pretty',f:[-1,0,2,1,2,0],g:[0,0,2,1,3,0],r:9,q:'M7',hint:'Ля-мажорсепт — свет и мягкость, барная классика.'},
+ {n:'Dmaj7',c:'pretty',f:[-1,-1,0,2,2,2],g:[0,0,0,1,1,1],b:{f:2,a:4,z:6},r:2,q:'M7',hint:'Ре-мажорсепт — перламутровый, любимец красиво-грустных песен.'},
+ {n:'Emadd9',c:'pretty',f:[0,2,4,0,0,0],g:[0,2,4,0,0,0],r:4,q:'add9',hint:'Ми с ноной — шёпот ветра: Em, а звучит уже космос.'},
+ {n:'Dsus2',c:'pretty',f:[-1,-1,0,2,3,0],g:[0,0,0,1,3,0],r:2,q:'s2',hint:'Ре-сус2 — открытая и звенящая, как натянутая струна.'},
+ {n:'Gsus4',c:'pretty',f:[3,3,0,0,1,3],g:[2,3,0,0,1,4],r:7,q:'s4',hint:'Соль-сус4 — передышка, которая просит разрешения в G.'},
+ {n:'B7',c:'hard',f:[-1,2,1,2,0,2],g:[0,2,1,3,0,4],r:11,q:'7',hint:'Си-септ — блюзовый мостик, тянет в тональность ми.'},
+ {n:'Bmaj7',c:'hard',f:[-1,2,4,3,4,2],g:[0,1,3,2,4,1],r:11,q:'M7',hint:'Си-мажорсепт — джазовое сияние, почти рояль.'},
+ {n:'Bm7b5',c:'hard',f:[-1,2,3,2,3,-1],g:[0,1,2,1,3,0],r:11,q:'m7b5',hint:'Си-минорсепт с пониженной квинтой — ночной джаз-стандарт.'},
+ {n:'C9',c:'hard',f:[-1,3,2,3,3,3],g:[0,1,2,1,1,1],b:{f:3,a:2,z:6},r:0,q:'9',hint:'До-нонаккорд — фанки, с блюзовым загаром.'},
+ {n:'Cmaj9',c:'hard',f:[-1,3,5,4,3,0],g:[0,1,3,2,1,0],b:{f:3,a:2,z:5},r:0,q:'M9',hint:'До-мажор с ноной — звенящий и прозрачный, как капли после дождя.'},
+ {n:'C#7',c:'hard',f:[-1,4,6,4,6,4],g:[0,1,3,1,4,1],b:{f:4,a:2,z:6},r:1,q:'7',hint:'До-диез-септ — баррэ на четвёртом ладу, рабочая лошадка джаза.'},
+ {n:'C#m7',c:'hard',f:[-1,4,6,4,5,4],g:[0,1,3,1,2,1],b:{f:4,a:2,z:6},r:1,q:'m7',hint:'До-диез-минорсепт — дымчатый баррэ, звук ночных улиц.'},
+ {n:'D9',c:'hard',f:[-1,5,4,5,5,5],g:[0,1,2,1,1,1],b:{f:5,a:2,z:6},r:2,q:'9',hint:'Ре-нонаккорд — джазовый свинг в чистом виде.'},
+ {n:'Dm9',c:'hard',f:[-1,5,3,5,5,5],g:[0,1,2,1,1,1],b:{f:5,a:2,z:6},r:2,q:'m9',hint:'Ре-минор с ноной — вечерний, задумчивый, из медленных баллад.'},
+ {n:'D6/9',c:'hard',f:[-1,5,4,2,0,0],g:[0,1,2,3,0,0],r:2,q:'6/9',hint:'Ре с секстой и ноной — мягкая полётность, любимец аранжировщиков.'},
+ {n:'E7#9',c:'hard',f:[-1,7,6,7,8,-1],g:[0,1,2,1,3,0],b:{f:7,a:2,z:4},r:4,q:'7#9',hint:'Знаменитый аккорд Джими Хендрикса — острая нота, вопрос без ответа.'},
+ {n:'E9',c:'hard',f:[-1,7,6,7,7,-1],g:[0,1,2,1,1,0],b:{f:7,a:2,z:5},r:4,q:'9',hint:'Ми-нонаккорд — блюзовый двигатель.'},
+ {n:'E13',c:'hard',f:[-1,7,6,7,7,9],g:[0,1,2,1,1,4],b:{f:7,a:2,z:5},r:4,q:'13',hint:'Ми-терцдецим — целая джазовая фраза в одном аккорде.'},
+ {n:'Emaj9',c:'hard',f:[0,2,4,1,4,0],g:[0,2,4,1,3,0],r:4,q:'M9',hint:'Ми-мажор с ноной — светящийся, как утро после грозы.'},
+ {n:'Fm',c:'hard',f:[1,3,3,1,1,1],g:[1,3,4,1,1,1],b:{f:1,a:1,z:6},r:5,q:'m',hint:'Фа минор — баррэ с трагической глубиной, минор-драма.'},
+ {n:'Fm7',c:'hard',f:[1,3,1,1,1,1],g:[1,3,1,1,1,1],b:{f:1,a:1,z:6},r:5,q:'m7',hint:'Фа-минорсепт — душевная вечерняя мягкость на баррэ.'},
+ {n:'Gm',c:'hard',f:[3,5,5,3,3,3],g:[1,3,4,1,1,1],b:{f:3,a:1,z:6},r:7,q:'m',hint:'Соль минор — баррэ на третьем ладу, тёплый и печальный.'},
+ {n:'Gm7',c:'hard',f:[3,5,3,3,3,3],g:[1,3,1,1,1,1],b:{f:3,a:1,z:6},r:7,q:'m7',hint:'Соль-минорсепт — соул-аккорд, качает как кораблик.'},
+ {n:'Am6',c:'hard',f:[-1,0,2,2,1,2],g:[0,0,2,3,1,4],r:9,q:'6',hint:'Ля с секстой — старый джазовый шарм, шлягеры тридцатых.'},
+ {n:'Am9',c:'hard',f:[-1,0,5,5,5,7],g:[0,0,1,1,1,3],b:{f:5,a:3,z:5},r:9,q:'m9',hint:'Ля минор с ноной — глубокая, обволакивающая красота.'},
+ {n:'Bb',c:'hard',f:[-1,1,3,3,3,1],g:[0,1,3,4,3,1],b:{f:1,a:2,z:6},r:10,q:'M',hint:'Си-бемоль мажор — баррэ на первом ладу, классика духовых оркестров.'},
+ {n:'Bbm',c:'hard',f:[-1,1,3,3,2,1],g:[0,1,3,4,2,1],b:{f:1,a:2,z:6},r:10,q:'m',hint:'Си-бемоль минор — сумеречный баррэ, редкий гость, звучит дорого.'},
+ {n:'Eb',c:'hard',f:[-1,6,8,8,8,6],g:[0,1,3,4,3,1],b:{f:6,a:2,z:6},r:3,q:'M',hint:'Ми-бемоль мажор — благородный и широкий, как саксофон.'},
+ {n:'Ebm',c:'hard',f:[-1,6,8,8,7,6],g:[0,1,3,4,2,1],b:{f:6,a:2,z:6},r:3,q:'m',hint:'Ми-бемоль минор — тёмный и бархатный.'},
+ {n:'Ebmaj7',c:'hard',f:[-1,6,8,7,8,6],g:[0,1,3,2,4,1],b:{f:6,a:2,z:6},r:3,q:'M7',hint:'Ми-бемоль-мажорсепт — плавный, как медленный джаз в баре.'},
+ {n:'Ab',c:'hard',f:[4,6,6,5,4,4],g:[1,3,4,2,1,1],b:{f:4,a:1,z:6},r:8,q:'M',hint:'Ля-бемоль мажор — основательный баррэ, звук с харизмой.'},
+ {n:'C#m',c:'hard',f:[-1,4,6,6,5,4],g:[0,1,3,3,2,1],b:{f:4,a:5,z:1},r:1,q:'m',hint:'До-диез минор — баррэ на 4-м ладу, брат Am.'},
+ {n:'Cm7',c:'hard',f:[-1,3,1,3,1,3],g:[0,3,1,3,1,3],r:0,q:'m7',hint:'До-минорсепт — два баррэ-пальца, звучит уютно.'},
+ {n:'F6',c:'hard',f:[-1,-1,3,2,3,1],g:[0,0,3,2,4,1],r:5,q:'6',hint:'Фа с секстой — спокойный финал джазовых куплетов.'},
+ {n:'Fm6',c:'hard',f:[1,3,0,1,1,1],g:[1,3,0,2,2,2],b:{f:1,a:3,z:1},r:5,q:'m6',hint:'Фа-минор с секстой — лёгкая грусть, как у Джобима.'},
+ {n:'F#7',c:'hard',f:[2,4,2,3,2,2],g:[1,3,1,2,1,1],b:{f:2,a:6,z:1},r:6,q:'7',hint:'Фа-диез-септ — баррэ на 2-м ладу, брат E7.'},
+ {n:'G9',c:'hard',f:[3,2,3,2,3,3],g:[3,2,3,2,3,3],b:{f:3,a:6,z:1},r:7,q:'9',hint:'Соль-нонаккорд — фанковый, полный состав.'},
+ {n:'G13',c:'hard',f:[3,-1,3,2,0,0],g:[1,0,3,2,0,0],r:7,q:'13',hint:'Соль-терцдецим — джаз по максимуму, как вечер в баре.'},
+ {n:'Gmaj9',c:'hard',f:[3,2,0,2,0,2],g:[3,1,0,2,0,4],r:7,q:'M9',hint:'Соль-мажор с ноной — воздушный и светлый.'},
+ {n:'G6/9',c:'hard',f:[3,2,0,2,0,0],g:[3,1,0,2,0,0],r:7,q:'6/9',hint:'Соль с секстой и ноной — самое доброе утро.'},
+ {n:'Gm6',c:'hard',f:[3,-1,2,3,3,3],g:[1,0,2,3,3,3],b:{f:3,a:3,z:1},r:7,q:'m6',hint:'Соль-минор с секстой — для аргентинского танго.'},
+ {n:'A13',c:'hard',f:[5,-1,5,6,7,-1],g:[1,0,1,2,3,0],b:{f:5,a:6,z:2},r:9,q:'13',hint:'Ля-терцдецим — блюз с бархатным голосом.'},
+ {n:'D13',c:'hard',f:[-1,5,4,5,5,7],g:[0,1,2,1,1,3],b:{f:5,a:5,z:1},r:2,q:'13',hint:'Ре-терцдецим — когда D9 уже освоен.'},
+ {n:'D7b9',c:'hard',f:[-1,5,4,5,4,5],g:[0,1,3,1,3,1],b:{f:5,a:5,z:1},r:2,q:'7b9',hint:'Ре-септ с пониженной ноной — драма старого кино.'},
+ {n:'Bm11',c:'hard',f:[-1,2,0,2,0,0],g:[0,1,0,2,0,0],r:11,q:'m11',hint:'Си-минор с квартой — почти колыбельная.'},
+ {n:'Ab9',c:'hard',f:[-1,11,10,11,11,11],g:[0,1,2,1,1,1],b:{f:11,a:5,z:1},r:8,q:'9',hint:'Ля-бемоль-нонаккорд — подвижная форма, как у Bb9.'},
+ {n:'Bb9',c:'hard',f:[-1,1,0,1,1,1],g:[0,1,0,1,1,1],r:10,q:'9',hint:'Си-бемоль-нонаккорд — блюзовый и звенящий.'},
+ {n:'Eb9',c:'hard',f:[-1,6,5,6,6,6],g:[0,1,2,1,1,1],b:{f:6,a:5,z:1},r:3,q:'9',hint:'Ми-бемоль-нонаккорд — баррэ на 6-м ладу.'},
+ {n:'Ebm7',c:'hard',f:[-1,6,8,6,7,6],g:[0,1,3,1,2,1],b:{f:6,a:5,z:1},r:3,q:'m7',hint:'Ми-бемоль-минорсепт — баррэ на 6-м.'},
+ {n:'Abmaj7',c:'hard',f:[4,-1,5,5,4,4],g:[1,0,3,3,1,1],b:{f:4,a:6,z:1},r:8,q:'M7',hint:'Ля-бемоль-мажорсепт — полный баррэ на 4-м.'},
+ {n:'Bbmaj7',c:'hard',f:[-1,1,3,2,3,1],g:[0,1,3,2,3,1],b:{f:1,a:5,z:1},r:10,q:'M7',hint:'Си-бемоль-мажорсепт — мягкий, с открытым звоном.'},
+ {n:'Bbm7',c:'hard',f:[-1,1,3,1,2,1],g:[0,1,3,1,2,1],b:{f:1,a:5,z:1},r:10,q:'m7',hint:'Си-бемоль-минорсепт — тот же баррэ, что у Bbmaj7.'},
+ {n:'Bb6',c:'hard',f:[-1,1,3,3,3,3],g:[0,1,3,3,3,3],b:{f:1,a:5,z:1},r:10,q:'6',hint:'Си-бемоль с секстой — баррэ плюс один палец.'},
+ {n:'C6/9',c:'hard',f:[-1,3,2,2,3,3],g:[0,1,2,2,3,3],r:0,q:'6/9',hint:'До с секстой и ноной — очень светлый, джазовый.'},
+ {n:'E6/9',c:'hard',f:[0,2,2,1,2,2],g:[0,2,3,1,4,4],r:4,q:'6/9',hint:'Ми с секстой и ноной — открытый и звенящий.'},
+ {n:'Fmaj9',c:'hard',f:[1,0,2,2,1,3],g:[1,0,2,2,1,3],b:{f:1,a:6,z:2},r:5,q:'M9',hint:'Фа-мажор с ноной — бархат на нижнем баррэ.'},
+ {n:'Emaj7',c:'pretty',f:[0,2,1,1,0,0],g:[0,3,1,2,0,0],r:4,q:'M7',hint:'Ми-мажорсепт — открытый, каноничный, как в учебниках.'},
+ {n:'D6',c:'pretty',f:[-1,-1,0,2,0,2],g:[0,0,0,1,0,2],r:2,q:'6',hint:'Ре с секстой — светлый, всего два пальца.'},
+
+];
+var CATS=[{k:'start',t:'Для старта'},{k:'pretty',t:'Красивые и мягкие'},{k:'slash',t:'С движением баса'},{k:'barre',t:'Баррэ и дальше'},{k:'hard',t:'Сложные аккорды'}];
+
+/* ---------- звук ---------- */
+var AC=null, MASTER=null, COMP=null, NBUF=null;
+function ac(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); } if(AC.state==='suspended'){AC.resume();} return AC; }
+function master(){
+  var c=ac();
+  if(!COMP){
+    COMP=c.createDynamicsCompressor();
+    COMP.threshold.value=-16; COMP.knee.value=15; COMP.ratio.value=4;
+    COMP.attack.value=0.004; COMP.release.value=0.16;
+    MASTER=c.createGain(); MASTER.gain.value=1.0;
+    MASTER.connect(COMP); COMP.connect(c.destination);
+  }
+  return MASTER;
+}
+function noiseBuf(){
+  var c=ac();
+  if(!NBUF){
+    NBUF=c.createBuffer(1, Math.floor(c.sampleRate*0.15), c.sampleRate);
+    var d=NBUF.getChannelData(0);
+    for(var i=0;i<d.length;i++){ d[i]=Math.random()*2-1; }
+  }
+  return NBUF;
+}
+function pluck(t,freq,vol){
+  var c=ac(), M=master();
+  var lp=c.createBiquadFilter(); lp.type='lowpass';
+  lp.frequency.value=Math.min(5000, freq*9); lp.Q.value=0.6;
+  var body=c.createGain();
+  body.gain.setValueAtTime(0.0001,t);
+  body.gain.exponentialRampToValueAtTime(vol,t+0.006);
+  body.gain.exponentialRampToValueAtTime(vol*0.35,t+0.28);
+  body.gain.exponentialRampToValueAtTime(0.0001,t+2.4);
+  body.connect(lp); lp.connect(M);
+  var parts=[[1,1,'triangle'],[2,0.42,'sine'],[3,0.24,'sine'],[4,0.15,'sine'],[5,0.09,'sine'],[6,0.06,'sine']];
+  parts.forEach(function(p){
+    var o=c.createOscillator(); o.type=p[2]; o.frequency.value=freq*p[0];
+    var og=c.createGain(); og.gain.value=p[1];
+    o.connect(og); og.connect(body);
+    o.start(t); o.stop(t+2.45);
+  });
+}
+function playChord(ch){
+  var c=ac(), t=c.currentTime+0.02;
+  for(var i=0;i<6;i++){
+    var fr=ch.f[i]; if(fr<0) continue;
+    pluck(t+i*0.04, STRINGS6[i]*Math.pow(2,fr/12), 0.3);
+  }
+}
+function playString(i,dur){
+  var t=ac().currentTime+0.02;
+  pluck(t,STRINGS6[i],0.32); pluck(t+0.05,STRINGS6[i],0.18);
+}
+function click(t,acc){
+  var c=ac(), M=master();
+  var o=c.createOscillator(); o.type='triangle';
+  o.frequency.setValueAtTime(acc?2400:1900,t);
+  o.frequency.exponentialRampToValueAtTime(acc?1000:850,t+0.045);
+  var og=c.createGain();
+  og.gain.setValueAtTime(acc?0.7:0.45,t);
+  og.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+  o.connect(og); og.connect(M);
+  o.start(t); o.stop(t+0.08);
+  var nb=c.createBufferSource(); nb.buffer=noiseBuf();
+  var nf=c.createBiquadFilter(); nf.type='bandpass';
+  nf.frequency.value=acc?3200:2600; nf.Q.value=1.6;
+  var ng=c.createGain();
+  ng.gain.setValueAtTime(acc?0.9:0.55,t);
+  ng.gain.exponentialRampToValueAtTime(0.001,t+0.03);
+  nb.connect(nf); nf.connect(ng); ng.connect(M);
+  nb.start(t); nb.stop(t+0.06);
+  var th=c.createOscillator(); th.type='sine'; th.frequency.value=acc?950:780;
+  var tg=c.createGain();
+  tg.gain.setValueAtTime(acc?0.4:0.25,t);
+  tg.gain.exponentialRampToValueAtTime(0.001,t+0.04);
+  th.connect(tg); tg.connect(M);
+  th.start(t); th.stop(t+0.06);
+}
+
+/* ---------- схема аккорда (SVG) ---------- */
+function noteColor(pitch,root){
+  var d=(pitch-root+1200)%12;
+  if(d===0) return '#ffd54f';
+  if(d===3||d===4) return '#64b5f6';
+  if(d===7) return '#81c784';
+  if(d===10||d===11) return '#ba68c8';
+  if(d===2) return '#f06292';
+  if(d===5||d===9) return '#ffb74d';
+  return '#90a4ae';
+}
+function chordSvg(ch,small){
+  var W=140,H=170, x0=22, dx=17, y0=30, dy=24;
+  var fr=ch.f.filter(function(v){return v>0;});
+  var start = (fr.length && Math.max.apply(null,fr)>4) ? Math.min.apply(null,fr) : 1;
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+(small?'100%':340)+'" xmlns="http://www.w3.org/2000/svg">';
+  if(start>1) s+='<text x="'+(x0-8)+'" y="'+(y0+dy/2+4)+'" fill="#e8e8f5" font-size="12.5" font-weight="700" text-anchor="middle" font-family="Arial">'+start+'</text>';
+  s+='<line x1="'+(x0-dx/2)+'" y1="'+y0+'" x2="'+(x0+dx*5)+'" y2="'+y0+'" stroke="#e8e8f5" stroke-width="'+(start===1?4:1.4)+'"/>';
+  for(var f=1;f<5;f++){ var y=y0+f*dy; s+='<line x1="'+(x0-dx/2)+'" y1="'+y+'" x2="'+(x0+dx*5)+'" y2="'+y+'" stroke="#3a3a66" stroke-width="1.2"/>'; }
+  for(var i=0;i<6;i++){ var x=x0+i*dx; s+='<line x1="'+x+'" y1="'+y0+'" x2="'+x+'" y2="'+(y0+dy*4)+'" stroke="#3a3a66" stroke-width="1.2"/>'; }
+  if(ch.b){ var bx1=x0+(ch.b.a-1)*dx, bx2=x0+(ch.b.z-1)*dx, by=y0+(ch.b.f-start)*dy+dy/2;
+    s+='<rect x="'+(bx1-7)+'" y="'+(by-9)+'" width="'+(bx2-bx1+14)+'" height="18" rx="9" fill="#ffd54f" opacity="0.45"/>';
+  }
+  for(i=0;i<6;i++){
+    var xx=x0+i*dx, fv=ch.f[i], fg=ch.g?ch.g[i]:0;
+    if(fv===-1){ s+='<text x="'+xx+'" y="'+(y0-9)+'" fill="#8a8ab5" font-size="13" text-anchor="middle" font-family="Arial">x</text>'; }
+    else if(fv===0){ s+='<circle cx="'+xx+'" cy="'+(y0-12)+'" r="4.2" fill="none" stroke="#8a8ab5" stroke-width="1.4"/>'; }
+    else{
+      var pitch=(i===0?4:i===1?9:i===2?2:i===3?7:i===4?11:4)+fv;
+      var cy=y0+(fv-start)*dy+dy/2;
+      s+='<circle cx="'+xx+'" cy="'+cy+'" r="8.4" fill="'+noteColor(pitch,ch.r)+'" stroke="#12121f" stroke-width="1"/>';
+      s+='<text x="'+xx+'" y="'+(cy+3.5)+'" fill="#12121f" font-size="11" font-weight="700" text-anchor="middle" font-family="Arial">'+fg+'</text>';
+    }
+  }
+  s+='</svg>';
+  return s;
+}
+
+/* ---------- вкладка аккордов ---------- */
+var curCat='start', curChord=null;
+function renderCats(){
+  var el=document.getElementById('cats'); el.innerHTML='';
+  CATS.forEach(function(cat){
+    var b=document.createElement('button'); b.className='pill'+(cat.k===curCat?' on':''); b.textContent=cat.t;
+    b.onclick=function(){ curCat=cat.k; renderCats(); renderGrid(); };
+    el.appendChild(b);
+  });
+}
+function renderGrid(){
+  var g=document.getElementById('grid'); g.innerHTML='';
+  CHORDS.filter(function(c){return c.c===curCat;}).forEach(function(ch){
+    var b=document.createElement('button'); b.className='chbtn'+(curChord&&curChord.n===ch.n?' sel':'');
+    b.textContent=ch.n;
+    b.onclick=function(){ showChord(ch); };
+    g.appendChild(b);
+  });
+}
+function showChord(ch){
+  curChord=ch;
+  document.getElementById('detail').style.display='block';
+  document.getElementById('d-name').textContent=ch.n;
+  document.getElementById('d-svg').innerHTML=chordSvg(ch,false);
+  document.getElementById('d-hint').textContent=ch.hint;
+  document.querySelectorAll('.chbtn').forEach(function(b){ b.classList.toggle('sel',b.textContent===ch.n); });
+  playChord(ch);
+  document.getElementById('d-play').onclick=function(){ playChord(ch); };
+  document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ---------- тренажёр ---------- */
+var tTimer=null, tLeft=0, tSwitches=0;
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function poolFor(k){
+  if(k==='start') return CHORDS.filter(function(c){return c.c==='start';});
+  if(k==='pretty') return CHORDS.filter(function(c){return c.c==='pretty'||c.c==='start';});
+  if(k==='hard') return CHORDS.filter(function(c){return c.c==='hard'||c.c==='barre';});
+  return CHORDS;
+}
+function newPair(){
+  var n=parseInt(document.getElementById('t-count').value,10);
+  var p=poolFor(document.getElementById('t-dif').value);
+  var picked=[], used={};
+  while(picked.length<n){
+    var c=pick(p);
+    if(p.length>=2*n && used[c.n]) continue;
+    used[c.n]=1; picked.push(c);
+  }
+  var row=document.getElementById('t-cards'); row.innerHTML='';
+  picked.forEach(function(ch){
+    var d=document.createElement('div'); d.className='tcard';
+    d.innerHTML='<b>'+ch.n+'</b><div class="tnote">нажми — услышишь 🔊</div>'+chordSvg(ch,true);
+    d.onclick=function(){ playChord(ch); };
+    row.appendChild(d);
+  });
+  document.getElementById('t-res').style.display='none';
+  document.getElementById('t-run').style.display='none';
+  document.getElementById('t-start').style.display='block';
+}
+document.getElementById('t-start').onclick=function(){
+  document.getElementById('t-start').style.display='none';
+  document.getElementById('t-res').style.display='none';
+  document.getElementById('t-run').style.display='block';
+  tLeft=parseInt(document.getElementById('t-dur').value,10);
+  tSwitches=0;
+  document.getElementById('t-time').textContent=tLeft;
+  document.getElementById('t-sw').textContent='0';
+  clearInterval(tTimer);
+  tTimer=setInterval(function(){
+    tLeft--;
+    document.getElementById('t-time').textContent=tLeft;
+    if(tLeft<=0) endTrainer();
+  },1000);
+};
+document.getElementById('t-tap').onclick=function(){
+  if(tLeft<=0) return;
+  tSwitches++;
+  document.getElementById('t-sw').textContent=tSwitches;
+  ac();
+};
+function endTrainer(){
+  clearInterval(tTimer); tLeft=0;
+  document.getElementById('t-run').style.display='none';
+  var dur=parseInt(document.getElementById('t-dur').value,10);
+  document.getElementById('t-res').style.display='block';
+  document.getElementById('t-resdur').textContent=dur;
+  document.getElementById('t-num').textContent=tSwitches;
+  var v=document.getElementById('t-verdict');
+  if(tSwitches===0){ v.textContent='Сыграли пару раз — и жмём смену. Начнём заново?'; }
+  else{
+    var pm=Math.round(tSwitches*60/dur);
+    v.textContent='Это примерно '+pm+' переключений в минуту. '+(pm>=40?'Отличный темп для песни!':pm>=20?'Крепкий средний уровень.':'Не спеши — важнее чистота, чем скорость.');
+  }
+}
+document.getElementById('t-again').onclick=function(){
+  document.getElementById('t-res').style.display='none';
+  document.getElementById('t-start').style.display='block';
+};
+document.getElementById('t-new').onclick=newPair;
+document.getElementById('t-count').onchange=newPair;
+document.getElementById('t-dif').onchange=newPair;
+
+/* ---------- тюнер ---------- */
+var micStream=null, micRaf=null, micAC=null, micAN=null;
+var UNAMES=['E','A','D','G','B','e'];
+(function(){
+  var el=document.getElementById('u-strings');
+  for(var i=0;i<6;i++){
+    (function(i){
+      var b=document.createElement('button'); b.className='strbtn';
+      b.innerHTML=UNAMES[i]+'<small>'+Math.round(STRINGS6[i])+' Гц</small>';
+      b.onclick=function(){ playString(i,1.6); };
+      el.appendChild(b);
+    })(i);
+  }
+})();
+function nearestString(f){
+  var best=0,bd=1e9;
+  for(var i=0;i<6;i++){ var d=Math.abs(1200*Math.log2(f/STRINGS6[i])); if(d<bd){bd=d;best=i;} }
+  return {i:best,cents:1200*Math.log2(f/STRINGS6[best])};
+}
+function autoCorr(buf,sr){
+  var SIZE=buf.length, rms=0;
+  for(var i=0;i<SIZE;i++){ rms+=buf[i]*buf[i]; }
+  rms=Math.sqrt(rms/SIZE);
+  if(rms<0.008) return -1;
+  var r1=0,r2=SIZE-1, th=0.2;
+  for(i=0;i<SIZE/2;i++){ if(Math.abs(buf[i])<th){r1=i;break;} }
+  for(i=1;i<SIZE/2;i++){ if(Math.abs(buf[SIZE-i])<th){r2=SIZE-i;break;} }
+  buf=buf.slice(r1,r2); SIZE=buf.length;
+  var c=new Array(SIZE).fill(0);
+  for(i=0;i<SIZE;i++){ for(var j=0;j<SIZE-i;j++){ c[i]+=buf[j]*buf[j+i]; } }
+  var d=0; while(c[d]>c[d+1]) d++;
+  var maxv=-1,maxp=-1;
+  for(i=d;i<SIZE/2;i++){ if(c[i]>maxv){maxv=c[i];maxp=i;} }
+  var T=maxp;
+  if(maxp>0&&maxp<SIZE-1){ var y1=c[maxp-1],y2=c[maxp],y3=c[maxp+1]; T=maxp+(y3-y1)/(2*(2*y2-y1-y3)); }
+  return sr/T;
+}
+function tunerLoop(){
+  micAN.getFloatTimeDomainData(micBuf);
+  var f=autoCorr(micBuf,micAC.sampleRate);
+  if(f>0){
+    var ns=nearestString(f), cents=ns.cents;
+    document.getElementById('u-freq').textContent=f.toFixed(1)+' Гц';
+    document.getElementById('u-str').textContent='Струна '+UNAMES[ns.i]+' · эталон '+STRINGS6[ns.i].toFixed(1)+' Гц';
+    var cl=Math.max(-50,Math.min(50,cents));
+    document.getElementById('u-dot').style.left=(50+cl)+'%';
+    var st=document.getElementById('u-status');
+    if(Math.abs(cents)<3){ st.textContent='В цель! 🎯'; st.className='ok'; }
+    else if(cents<0){ st.textContent='Ниже — крути колок вверх (на себя)'; st.className='warn'; }
+    else{ st.textContent='Выше — крути колок вниз (от себя)'; st.className='warn'; }
+  }
+  micRaf=requestAnimationFrame(tunerLoop);
+}
+var micBuf=null;
+document.getElementById('u-mic').onclick=function(){
+  if(micRaf){ cancelAnimationFrame(micRaf); micRaf=null;
+    if(micStream){ micStream.getTracks().forEach(function(t){t.stop();}); micStream=null; }
+    this.textContent='🎙 Включить микрофон'; return; }
+  var btn=this, st=document.getElementById('u-status');
+  function fail(msg){ st.textContent=msg; st.className='bad'; btn.textContent='🎙 Включить микрофон'; }
+  var gm=(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)?navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices):(navigator.getUserMedia||navigator.webkitGetUserMedia||navigator.mozGetUserMedia);
+  if(window.isSecureContext===false){ fail('Нужен обычный браузер: сохрани файл и открой в Chrome или Safari'); return; }
+  if(!gm){ fail('Микрофона нет в этом браузере — настрой по кнопкам ниже'); return; }
+  function onOk(stream){
+    micStream=stream;
+    try{
+      micAC=new (window.AudioContext||window.webkitAudioContext)();
+      if(micAC.state==='suspended'){ micAC.resume(); }
+    }catch(e){ fail('Аудио не открывается — обнови браузер'); return; }
+    var src=micAC.createMediaStreamSource(stream);
+    micAN=micAC.createAnalyser(); micAN.fftSize=2048; src.connect(micAN);
+    micBuf=new Float32Array(micAN.fftSize);
+    btn.textContent='⏹ Выключить микрофон';
+    st.textContent='Слушаю… сыграй открытую струну'; st.className='ok';
+    tunerLoop();
+  }
+  var opts=[{audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}},{audio:true}];
+  function tryGet(k){
+    if(k>=opts.length){ fail('Микрофон не включился: если браузер спрашивал доступ — нажми 🔒 у адресной строки и разреши; если занят другой программой — закрой её; если файл открыт во встроенном просмотрщике — сохрани и открой в Chrome или Safari.'); return; }
+    var p;
+    try{ p=gm(opts[k]); }catch(e){ tryGet(k+1); return; }
+    if(p&&p.then){ p.then(onOk).catch(function(){ tryGet(k+1); }); }
+    else{ p(onOk,function(){ tryGet(k+1); }); }
+  }
+  tryGet(0);
+};
+
+/* ---------- метроном ---------- */
+var mRun=false, mNext=0, mBeat=0, mTimer=null;
+var beatsEl=document.getElementById('m-beats');
+for(var bi=0;bi<4;bi++){ var d=document.createElement('div'); d.className='beat'; beatsEl.appendChild(d); }
+document.getElementById('m-bpm').oninput=function(){ document.getElementById('m-bpmv').textContent=this.value; };
+function schedule(){
+  var bpm=parseInt(document.getElementById('m-bpm').value,10);
+  while(mNext<micAC0.currentTime+0.15){
+    click(mNext,mBeat%4===0);
+    var idx=mBeat%4;
+    (function(idx,t){
+      setTimeout(function(){
+        var els=document.querySelectorAll('#m-beats .beat');
+        els.forEach(function(e,i2){ e.classList.toggle('lit',i2===idx); });
+      },(t-micAC0.currentTime)*1000);
+    })(idx,mNext);
+    mNext+=60/bpm; mBeat++;
+  }
+}
+var micAC0=null;
+document.getElementById('m-go').onclick=function(){
+  if(mRun){ mRun=false; clearInterval(mTimer); this.textContent='▶ Пуск';
+    document.querySelectorAll('#m-beats .beat').forEach(function(e){e.classList.remove('lit');});
+    return; }
+  mRun=true; micAC0=ac(); mNext=micAC0.currentTime+0.1; mBeat=0;
+  this.textContent='⏹ Стоп';
+  mTimer=setInterval(schedule,40);
+};
+
+/* ---------- вкладки ---------- */
+document.querySelectorAll('.tab').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on');});
+    document.querySelectorAll('.page').forEach(function(x){x.classList.remove('on');});
+    b.classList.add('on');
+    document.getElementById('p-'+b.dataset.p).classList.add('on');
+    if(b.dataset.p!=='trainer'){ clearInterval(tTimer); }
+  };
+});
+
+renderCats(); renderGrid(); newPair();
+</script>
+</body>
+</html>
